@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "COMP3123 Assignment 1",
-    "description": "Secure Employee REST API - Postman tests for every required endpoint.\n\nHOW TO RUN\n1. Start MongoDB and the server (npm start). Default baseUrl is http://localhost:3000.\n2. Use an EMPTY users and employees collection (drop them in Compass), because signup expects alice_01 and bob_02 to be new.\n3. Restart the server so the rate-limit counters are empty.\n4. Run the collection with the Collection Runner, folders in order. Folder 07 must stay last.\n5. To run the expired-token check, set the collection variable jwtSecret to your JWT_SECRET (Current value only, and clear it before exporting).\n\nTo re-run: drop users + employees, restart the server, run again.",
+    "name": "COMP3123 Assignment 2",
+    "description": "Secure Employee REST API (Assignment 1 + Assignment 2: search, profile picture upload, CORS).\n\nHOW TO RUN\n1. Start the app: docker compose up -d (or MongoDB + npm start). Default baseUrl is http://localhost:3000.\n2. Users are created with a new unique name on every run (alice_<runId>, bob_<runId>), so the database does NOT need to be empty and the collection can be run again.\n3. Restart the backend before each run so the rate-limit counters are empty (docker compose restart backend). Folder 09 deliberately triggers the 429 limit, so a second run within 15 minutes will fail on login/signup without a restart.\n4. In the Collection Runner set the working directory to backend/postman/COMP3123_A2_Postman (Settings > Working directory) so the files in test-files/ can be uploaded. Run the folders in order. Folder 09 must stay last.\n5. Optional, for the expired-token check: set the collection variable jwtSecret to your JWT_SECRET (Current value only; clear it before exporting or committing). Without it that one request is skipped.\n\nFolders: 01 Health, 02 Signup, 03 Login, 04 JWT, 05 Employee CRUD, 06 Two-user ownership, 07 Search, 08 Profile picture upload, 09 Rate limit.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -54,6 +54,41 @@
       "key": "jwtSecret",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "sEmp1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sEmp2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sEmp3",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "picEmp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "picPath1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "picPath2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -82,6 +117,16 @@
           },
           "response": [],
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New unique id for every run, so the collection can be run again without \"user already exists\" errors.",
+                  "pm.collectionVariables.set(\"runId\", Date.now().toString(36).slice(-6));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -208,7 +253,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"alice_01\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"username\": \"alice_{{runId}}\",\n  \"email\": \"alice_{{runId}}@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -224,7 +269,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"User returned without password\", function () { var j = pm.response.json(); pm.expect(j.user.username).to.eql(\"alice_01\"); pm.expect(j.user).to.not.have.property(\"password\"); });",
+                  "pm.test(\"User returned without password\", function () { var j = pm.response.json(); pm.expect(j.user.username).to.eql((\"alice_\"+pm.collectionVariables.get('runId'))); pm.expect(j.user).to.not.have.property(\"password\"); });",
                   "pm.collectionVariables.set(\"userIdA\", pm.response.json().user._id);"
                 ]
               }
@@ -258,7 +303,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"alice_01\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"username\": \"alice_{{runId}}\",\n  \"email\": \"alice_{{runId}}@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -308,7 +353,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"alice_01\",\n  \"email\": \"other@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"username\": \"alice_{{runId}}\",\n  \"email\": \"other@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -357,7 +402,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"other_02\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"username\": \"other_02\",\n  \"email\": \"alice_{{runId}}@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -555,7 +600,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"bob_02\",\n  \"email\": \"bob@example.com\",\n  \"password\": \"Passw0rdB2\"\n}",
+              "raw": "{\n  \"username\": \"bob_{{runId}}\",\n  \"email\": \"bob_{{runId}}@example.com\",\n  \"password\": \"Passw0rdB2\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -611,7 +656,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"alice_01\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"username\": \"alice_{{runId}}\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -661,7 +706,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
+              "raw": "{\n  \"email\": \"alice_{{runId}}@example.com\",\n  \"password\": \"Passw0rdA1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -710,7 +755,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"bob_02\",\n  \"password\": \"Passw0rdB2\"\n}",
+              "raw": "{\n  \"username\": \"bob_{{runId}}\",\n  \"password\": \"Passw0rdB2\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -760,7 +805,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"alice_01\",\n  \"password\": \"WrongPass1\"\n}",
+              "raw": "{\n  \"username\": \"alice_{{runId}}\",\n  \"password\": \"WrongPass1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2631,7 +2676,1296 @@
       ]
     },
     {
-      "name": "07 Rate limit",
+      "name": "07 Search (NEW)",
+      "item": [
+        {
+          "name": "Alice creates Engineering / Developer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"User\",\n  \"email\": \"s1@example.com\",\n  \"position\": \"Developer\",\n  \"department\": \"Engineering\",\n  \"salary\": 70000,\n  \"date_of_joining\": \"2025-03-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"sEmp1\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alice creates Marketing / Manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Mia\",\n  \"last_name\": \"User\",\n  \"email\": \"s2@example.com\",\n  \"position\": \"Manager\",\n  \"department\": \"Marketing\",\n  \"salary\": 70000,\n  \"date_of_joining\": \"2025-03-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"sEmp2\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bob creates Engineering / Designer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ben\",\n  \"last_name\": \"User\",\n  \"email\": \"s3@example.com\",\n  \"position\": \"Designer\",\n  \"department\": \"Engineering\",\n  \"salary\": 70000,\n  \"date_of_joining\": \"2025-03-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"sEmp3\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by department (partial, case-insensitive)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=ENGIN",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "ENGIN"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only Alice's Engineering employee\", function () { var j = pm.response.json(); pm.expect(j).to.be.an(\"array\").with.lengthOf(1); pm.expect(j[0].position).to.eql(\"Developer\"); pm.expect(j[0].user).to.eql(pm.collectionVariables.get(\"userIdA\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by position",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?position=manag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "position",
+                  "value": "manag"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"One manager\", function () { pm.expect(pm.response.json()).to.have.lengthOf(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by department and position",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=marketing&position=manager",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "marketing"
+                },
+                {
+                  "key": "position",
+                  "value": "manager"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"One match\", function () { pm.expect(pm.response.json()).to.have.lengthOf(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search does not leak other users' employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=Engineering",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "Engineering"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Bob only sees Bob's employee\", function () { var j = pm.response.json(); pm.expect(j).to.have.lengthOf(1); pm.expect(j[0].position).to.eql(\"Designer\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no match returns empty array",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=Nonexistent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "Nonexistent"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Empty array\", function () { pm.expect(pm.response.json()).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regex characters are escaped (.* matches nothing)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=.*",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": ".*"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Empty array\", function () { pm.expect(pm.response.json()).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no parameters -> 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation message\", function () { pm.expect(pm.response.json().errors[0].message).to.include(\"department, position\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with duplicated parameter -> 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=a&department=b",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "a"
+                },
+                {
+                  "key": "department",
+                  "value": "b"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search without token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=Engineering",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "Engineering"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup: Alice deletes search employees (1)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{sEmp1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "eid",
+                  "value": "{{sEmp1}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup: Alice deletes search employees (2)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{sEmp2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "eid",
+                  "value": "{{sEmp2}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup: Bob deletes his search employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{sEmp3}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "eid",
+                  "value": "{{sEmp3}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 Profile picture upload (NEW)",
+      "item": [
+        {
+          "name": "Create employee with profile picture",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Pic",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "User",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "pic@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Engineering",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "70000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2025-03-01",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test-files/profile.png"
+                }
+              ]
+            },
+            "description": "Body is form-data. The profile_picture field is a File chosen from postman/test-files/."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"profile_picture is a /uploads path with a random name\", function () { var j = pm.response.json(); pm.expect(j.profile_picture).to.match(/^\\/uploads\\/[0-9a-f]{32}\\.png$/); });",
+                  "pm.collectionVariables.set(\"picEmp\", pm.response.json()._id);",
+                  "pm.collectionVariables.set(\"picPath1\", pm.response.json().profile_picture);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Uploaded image is served",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{picPath1}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Content-Type is image/png\", function () { pm.response.to.have.header(\"Content-Type\", \"image/png\"); });",
+                  "pm.test(\"Helmet allows cross-origin loading\", function () { pm.response.to.have.header(\"Cross-Origin-Resource-Policy\", \"cross-origin\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong file type -> 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Pic",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "User",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "bad@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Engineering",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "70000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2025-03-01",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test-files/not-an-image.txt"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Message mentions allowed types\", function () { pm.expect(pm.response.json().message).to.include(\"JPEG, PNG or WebP\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "File too large -> 413",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Pic",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "User",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "big@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Engineering",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "70000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2025-03-01",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test-files/too-large-2.3MB.png"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 413\", function () { pm.response.to.have.status(413); });",
+                  "pm.test(\"Message mentions size\", function () { pm.expect(pm.response.json().message).to.include(\"too large\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get employee returns profile_picture",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/{{picEmp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "{{picEmp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"profile_picture present\", function () { pm.expect(pm.response.json().profile_picture).to.eql(pm.collectionVariables.get(\"picPath1\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bob cannot replace Alice's picture -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/{{picEmp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "{{picEmp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test-files/profile.png"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alice replaces her picture",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees/{{picEmp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees",
+                "{{picEmp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "position",
+                  "value": "Lead Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test-files/profile.png"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"New file name\", function () { var p = pm.response.json().profile_picture; pm.expect(p).to.match(/^\\/uploads\\//); pm.expect(p).to.not.eql(pm.collectionVariables.get(\"picPath1\")); });",
+                  "pm.collectionVariables.set(\"picPath2\", pm.response.json().profile_picture);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Old picture was removed (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{picPath1}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{picEmp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emp",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "eid",
+                  "value": "{{picEmp}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Picture removed when employee is deleted (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{picPath2}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 Rate limit",
       "description": "Run LAST. Bad logins repeat until 429. After this, restart the server to reset the counters.",
       "item": [
         {
