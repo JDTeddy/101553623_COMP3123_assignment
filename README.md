@@ -7,6 +7,8 @@ A web app where you sign up, log in, and manage **your own** employees: add, vie
 
 **Built with:** React + Vite (frontend), Node.js + Express (backend), MongoDB (database), Docker.
 
+
+
 ## Folders
 
 ```
@@ -15,6 +17,12 @@ frontend/             the React app
 docker-compose.yml    starts everything with one command
 .env.example          example settings (copy to .env)
 ```
+
+**Note:** `docker-compose.yml` builds the `backend/` and `frontend/` folders next to it.
+If you received the work as separate ZIPs, unzip the backend and frontend ZIPs into
+folders named `backend` and `frontend` beside this file. Or clone the full project:
+https://github.com/JDTeddy/101553623_COMP3123_assignment
+
 
 ## Run it with Docker (Easiest)
 
