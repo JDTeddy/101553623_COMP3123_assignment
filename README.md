@@ -59,6 +59,19 @@ npm run dev
 
 Open http://localhost:5173
 
+## Sample credentials for marking
+
+These are fake demo values, not real accounts.
+
+| Username | Email | Password |
+| --- | --- | --- |
+| `alice_01` | `alice@example.com` | `Passw0rdA1` |
+| `bob_02` | `bob@example.com` | `Passw0rdB2` |
+
+The database starts empty, so create these accounts first on the Signup page
+(http://localhost:5173/signup), then log in. Two users let you test that one
+user cannot open the other's employees.
+
 ## Settings (`.env`)
 
 **Backend**
